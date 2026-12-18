@@ -215,6 +215,62 @@ class GameresParsingTests(unittest.TestCase):
         self.assertIsNone(fa.parse_gameres_datetime("昨天上午", TODAY))
         self.assertIsNone(fa.parse_gameres_datetime("02-30", TODAY))
 
+    def test_relative_and_named_times(self):
+        now = datetime(2026, 12, 18, 9, 40, 17, tzinfo=fa.BEIJING_TZ)
+        cases = {
+            "刚刚": datetime(2026, 12, 18, 9, 40, 17, tzinfo=fa.BEIJING_TZ),
+            "46分钟前": datetime(2026, 12, 18, 8, 54, 17, tzinfo=fa.BEIJING_TZ),
+            "2小时前": datetime(2026, 12, 18, 7, 40, 17, tzinfo=fa.BEIJING_TZ),
+            "3天前": datetime(2026, 12, 15, 9, 40, 17, tzinfo=fa.BEIJING_TZ),
+            "1周前": datetime(2026, 12, 11, 9, 40, 17, tzinfo=fa.BEIJING_TZ),
+            "今天": datetime(2026, 12, 18, 0, 0, tzinfo=fa.BEIJING_TZ),
+            "今日 08:05": datetime(2026, 12, 18, 8, 5, tzinfo=fa.BEIJING_TZ),
+            "昨天": datetime(2026, 12, 17, 0, 0, tzinfo=fa.BEIJING_TZ),
+            "昨天 21:30": datetime(2026, 12, 17, 21, 30, tzinfo=fa.BEIJING_TZ),
+            "前天": datetime(2026, 12, 16, 0, 0, tzinfo=fa.BEIJING_TZ),
+            "12-16 10:30": datetime(2026, 12, 16, 10, 30, tzinfo=fa.BEIJING_TZ),
+            "2026-12-16 10:30:45": datetime(
+                2026, 12, 16, 10, 30, 45, tzinfo=fa.BEIJING_TZ
+            ),
+        }
+        for text, expected in cases.items():
+            self.assertEqual(fa.parse_gameres_datetime(text, now), expected, text)
+
+        # 相对时间跨过午夜时，日期应回到前一天。
+        just_after_midnight = datetime(2026, 12, 18, 0, 20, tzinfo=fa.BEIJING_TZ)
+        self.assertEqual(
+            fa.parse_gameres_datetime("46分钟前", just_after_midnight),
+            datetime(2026, 12, 17, 23, 34, tzinfo=fa.BEIJING_TZ),
+        )
+        self.assertEqual(
+            fa.parse_gameres_datetime("2小时前", just_after_midnight),
+            datetime(2026, 12, 17, 22, 20, tzinfo=fa.BEIJING_TZ),
+        )
+        self.assertIsNone(fa.parse_gameres_datetime("今天 25:00", now))
+        self.assertIsNone(fa.parse_gameres_datetime("昨天上午", now))
+
+    def test_relative_time_item_is_parsed_and_ranked_as_fresh(self):
+        now = datetime(2026, 12, 18, 9, 40, 17, tzinfo=fa.BEIJING_TZ)
+        html = """<!doctype html><html><head><meta charset="utf-8"></head><body><article class="feed-item">
+          <h3 class="feed-item-title"><a href="/901203938.html" class="feed-item-title-a">
+            <span class="feed-item-title-text">游戏数值设计：资深数值策划的底层思考</span>
+          </a></h3>
+          <p class="feed-item-summary">分享资深数值策划的底层思考，涵盖数值体验核心逻辑与 MMO 成长数值架构。</p>
+          <time class="feed-item-time">46分钟前</time>
+        </article></body></html>""".encode("utf-8")
+        raw_items = fa.parse_gameres_list(html, now)
+        self.assertEqual(len(raw_items), 1)
+        self.assertEqual(
+            raw_items[0]["published_dt"],
+            datetime(2026, 12, 18, 8, 54, 17, tzinfo=fa.BEIJING_TZ),
+        )
+        candidate, exclusion, _ = evaluate(raw_items[0])
+        self.assertIsNone(exclusion)
+        self.assertEqual(candidate["published_at"], "2026-12-18T08:54:17+08:00")
+        self.assertEqual(candidate["tags"], ["数值策划"])
+        self.assertEqual(candidate["score"], 9)  # 标题 3 + 摘要 1 + 近 3 天 5
+        self.assertEqual(candidate["reason"], "命中关键词：数值策划；近 3 天发布")
+
     def test_selector_failure_raises_clear_error_instead_of_fake_data(self):
         html = b"<html><body><article class='hot-item'>x</article></body></html>"
         with self.assertRaises(fa.SourceError) as ctx:

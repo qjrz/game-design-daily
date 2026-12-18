@@ -527,55 +527,124 @@ GAMERES_TAG_XPATH = (
 )
 
 
-def parse_gameres_datetime(value: str | None, today: date) -> datetime | None:
+def _coerce_reference_datetime(reference: datetime | date | None) -> datetime:
+    """把 date / datetime / None 统一成北京时间 datetime。"""
+    if reference is None:
+        return datetime.now(BEIJING_TZ)
+    if isinstance(reference, datetime):
+        if reference.tzinfo is None:
+            return reference.replace(tzinfo=BEIJING_TZ)
+        return reference.astimezone(BEIJING_TZ)
+    return datetime(reference.year, reference.month, reference.day, tzinfo=BEIJING_TZ)
+
+
+def _safe_beijing_datetime(
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    second: int = 0,
+) -> datetime | None:
+    try:
+        return datetime(year, month, day, hour, minute, second, tzinfo=BEIJING_TZ)
+    except ValueError:
+        return None
+
+
+def parse_gameres_datetime(
+    value: str | None, reference: datetime | date | None = None
+) -> datetime | None:
     """解析 GameRes 的发布时间文本，失败返回 None。
 
-    当前列表只有 MM-DD。年份按今天推断；若推断出的日期比今天晚超过 1 天，
-    则视为上一年的文章（处理跨年）。时间未知时按北京时间 00:00:00 记录。
+    实测页面会出现三种写法：
+    - 近期文章：相对时间，如“刚刚”“46分钟前”“2小时前”“1天前”“昨天 21:30”；
+    - 较早文章：MM-DD，如“12-16”（无年份）；
+    - 更完整的日期：YYYY-MM-DD、YYYY年M月D日，可能带 HH:mm。
+
+    相对时间以 reference（默认当前北京时间）为基准换算；MM-DD 的年份按
+    reference 所在年份推断，若比 reference 日期晚超过 1 天则归到上一年。
+    仅提供日期、没有时间时按北京时间 00:00:00 记录。
     """
     raw = normalize_space(value)
     if not raw:
         return None
 
+    now = _coerce_reference_datetime(reference)
+    today = now.date()
+
+    if raw in ("刚刚", "刚才"):
+        return now.replace(microsecond=0)
+
+    relative_match = re.match(r"^(\d+)\s*(秒|分钟|小时|天|周)前$", raw)
+    if relative_match:
+        amount = int(relative_match.group(1))
+        unit = relative_match.group(2)
+        unit_delta = {
+            "秒": timedelta(seconds=1),
+            "分钟": timedelta(minutes=1),
+            "小时": timedelta(hours=1),
+            "天": timedelta(days=1),
+            "周": timedelta(weeks=1),
+        }[unit]
+        return (now - unit_delta * amount).replace(microsecond=0)
+
+    day_word_match = re.match(
+        r"^(今天|今日|昨天|昨日|前天)(?:\s*(\d{1,2}):(\d{2}))?$", raw
+    )
+    if day_word_match:
+        day_word = day_word_match.group(1)
+        days_back = 0 if day_word in ("今天", "今日") else 1 if day_word in ("昨天", "昨日") else 2
+        target_day = today - timedelta(days=days_back)
+        hour = int(day_word_match.group(2) or 0)
+        minute = int(day_word_match.group(3) or 0)
+        return _safe_beijing_datetime(
+            target_day.year, target_day.month, target_day.day, hour, minute
+        )
+
     full_match = re.match(
-        r"^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[ T].*)?$", raw
+        r"^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?"
+        r"(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$",
+        raw,
     )
     if full_match:
-        year, month, day = (int(part) for part in full_match.groups())
-        try:
-            return datetime(year, month, day, tzinfo=BEIJING_TZ)
-        except ValueError:
-            return None
+        year, month, day = (int(full_match.group(index)) for index in (1, 2, 3))
+        hour = int(full_match.group(4) or 0)
+        minute = int(full_match.group(5) or 0)
+        second = int(full_match.group(6) or 0)
+        return _safe_beijing_datetime(year, month, day, hour, minute, second)
 
-    short_match = re.match(r"^(\d{1,2})[-/.月](\d{1,2})日?$", raw)
+    short_match = re.match(
+        r"^(\d{1,2})[-/.月](\d{1,2})日?"
+        r"(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$",
+        raw,
+    )
     if short_match:
-        month, day = (int(part) for part in short_match.groups())
+        month = int(short_match.group(1))
+        day = int(short_match.group(2))
+        hour = int(short_match.group(3) or 0)
+        minute = int(short_match.group(4) or 0)
+        second = int(short_match.group(5) or 0)
         year = today.year
-        try:
-            candidate = datetime(year, month, day, tzinfo=BEIJING_TZ)
-        except ValueError:
+        candidate = _safe_beijing_datetime(year, month, day, hour, minute, second)
+        if candidate is None:
             return None
         if candidate.date() > today + timedelta(days=1):
-            try:
-                candidate = datetime(year - 1, month, day, tzinfo=BEIJING_TZ)
-            except ValueError:
-                return None
+            candidate = _safe_beijing_datetime(
+                year - 1, month, day, hour, minute, second
+            )
         return candidate
 
-    if raw == "今天":
-        return datetime(today.year, today.month, today.day, tzinfo=BEIJING_TZ)
-    if raw == "昨天":
-        yesterday = today - timedelta(days=1)
-        return datetime(
-            yesterday.year, yesterday.month, yesterday.day, tzinfo=BEIJING_TZ
-        )
     return None
 
 
 def parse_gameres_list(
-    page_bytes: bytes, today: date, page_url: str = GAMERES_LIST_URL
+    page_bytes: bytes,
+    reference: datetime | date | None = None,
+    page_url: str = GAMERES_LIST_URL,
 ) -> list[dict[str, Any]]:
     """解析 GameRes 策划栏目列表页。选择器失效时抛 SourceError，不编造条目。"""
+    reference_now = _coerce_reference_datetime(reference)
     if not page_bytes or not page_bytes.strip():
         raise SourceError("GameRes 列表响应为空")
     try:
@@ -618,7 +687,7 @@ def parse_gameres_list(
         time_text = (
             normalize_space(time_nodes[0].text_content()) if time_nodes else ""
         )
-        published_dt = parse_gameres_datetime(time_text, today)
+        published_dt = parse_gameres_datetime(time_text, reference_now)
         if time_text and published_dt is None:
             logger.warning("GameRes 发布时间解析失败，published_at 将为空：%s", title)
 
@@ -657,14 +726,18 @@ def parse_gameres_list(
 
 
 def fetch_gameres_list(
-    session: requests.Session, today: date
+    session: requests.Session, reference: datetime | date | None = None
 ) -> list[dict[str, Any]]:
     response = request_with_retries(
         session,
         GAMERES_LIST_URL,
         accept="text/html, application/xhtml+xml;q=0.9, */*;q=0.5",
     )
-    return parse_gameres_list(response.content, today, response.url or GAMERES_LIST_URL)
+    return parse_gameres_list(
+        response.content,
+        reference if reference is not None else datetime.now(BEIJING_TZ),
+        response.url or GAMERES_LIST_URL,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1106,7 +1179,7 @@ def run(
         http_session = session or build_session()
         fetchers = {
             "gamelook": lambda: fetch_gamelook_feed(http_session),
-            "gameres": lambda: fetch_gameres_list(http_session, today),
+            "gameres": lambda: fetch_gameres_list(http_session, now),
         }
 
     logger.info("开始抓取，日期=%s（北京时间），目标目录=%s", today.isoformat(), data_dir)

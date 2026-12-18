@@ -73,12 +73,12 @@ article.feed-item                                         # 主列表项；不�
   a.feed-item-title-a                                     # 标题链接 href
     span.feed-item-title-text                             # 标题文本
   p.feed-item-summary                                     # 摘要
-  time.feed-item-time                                     # 发布时间（当前只有 MM-DD，无年份）
+  time.feed-item-time                                     # 发布时间（近期为相对时间，较早为 MM-DD）
   div.article-tag span.typespan                           # 站点分类，如“职场”“产品分析”
 ```
 
 - 原创文章所在的 `article.feed-item` 会额外带 `is-original` 类，解析时记录为原创标记，用于跨来源去重。
-- 当前 `time.feed-item-time` 只有月日（如 `12-16`）。年份按运行当天推断；若推断出的日期比今天晚超过 1 天，则归到上一年（处理跨年）。时间未知，按北京时间 `00:00:00` 记录。
+- `time.feed-item-time` 有两种实际写法：近期文章会用相对时间（实测出现过 `46分钟前`，解析器同时支持 `刚刚`、`N秒/分钟/小时/天/周前`、`今天/昨天/前天` 及可选 `HH:mm`）；较早文章只有月日（如 `12-16`）。相对时间按抓取时刻换算成北京时间；月日的年份按运行当天推断，若推断出的日期比今天晚超过 1 天则归到上一年（处理跨年）。只有日期、没有时间时，按北京时间 `00:00:00` 记录。
 - `/wl?m=<hash>` 是 GameRes 的文章链接形式，`m` 是定位参数，URL 规范化时保留，只去掉 `utm_*`、`spm`、`from`、`share_*` 等追踪参数和 `#fragment`。
 - 找不到 `article.feed-item` 或条目缺少标题/链接时，输出明确错误日志并抛 `SourceError`，退出码 1，**不写任何数据文件，也不生成假条目**。
 - 函数：`parse_gameres_list()`、`fetch_gameres_list()`、`parse_gameres_datetime()`。
