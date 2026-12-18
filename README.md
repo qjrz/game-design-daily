@@ -281,14 +281,14 @@ gh run list --workflow daily.yml
 
 工作流步骤依次为：
 
-1. `actions/checkout@v4` 检出仓库
-2. `actions/setup-python@v5` 安装 Python 3.12 并缓存 pip
+1. `actions/checkout@v7` 检出仓库
+2. `actions/setup-python@v7` 安装 Python 3.12 并缓存 pip
 3. 安装 `scripts/requirements.txt`
 4. 运行 `scripts/fetch_articles.py`
 5. 检查 `data/today.json`、`data/history.json`、`data/seen.json` 是否有变化
 6. 仅有变化时暂存这三个文件并提交（`chore: update daily picks`）、推送
 7. 将 `index.html`、`styles.css`、`app.js` 和三个 JSON 复制到 `_site/`
-8. 用官方 `actions/configure-pages@v5`、`actions/upload-pages-artifact@v3`、`actions/deploy-pages@v4` 部署 Pages
+8. 用官方 `actions/configure-pages@v6`、`actions/upload-pages-artifact@v5`、`actions/deploy-pages@v5` 部署 Pages
 
 说明：
 
