@@ -323,6 +323,87 @@ NEWS_NOISE_KEYWORDS = (
 
 NOISE_PENALTY_PER_KEYWORD = 1
 
+# 同源补位池（主选不足 2 篇时启用）：
+# 放宽到“产品/平台/用户/玩法/运营等可迁移视角 + 分析信号”，保证每个来源仍能选出 2 篇；
+# 仍然先经过标题硬排除、30 天窗口与 30 天冷却，所以不会拿招聘、融资、销量或争议新闻凑数。
+RESERVE_TOPIC_KEYWORDS = (
+    "核心玩法",
+    "玩法设计",
+    "玩法",
+    "关卡设计",
+    "关卡",
+    "数值设计",
+    "数值",
+    "系统设计",
+    "系统",
+    "叙事",
+    "剧情",
+    "世界观",
+    "角色",
+    "体验",
+    "设计",
+    "策划",
+    "产品",
+    "平台",
+    "用户",
+    "玩家",
+    "IP衍生",
+    "IP改编",
+    "长线运营",
+    "运营",
+    "商业化",
+    "付费",
+    "留存",
+    "品类",
+    "独立游戏",
+    "小游戏",
+    "主机",
+    "Steam",
+    "Roblox",
+    "定制",
+    "改编",
+    "移植",
+    "重制",
+    "续作",
+    "内容",
+)
+
+RESERVE_ANALYSIS_KEYWORDS = (
+    "如何",
+    "为什么",
+    "怎么",
+    "怎样",
+    "背后",
+    "逻辑",
+    "趋势",
+    "机会",
+    "分析",
+    "观察",
+    "拆解",
+    "案例",
+    "复盘",
+    "经验",
+    "分享",
+    "揭秘",
+    "访谈",
+    "对谈",
+    "启示",
+    "思考",
+    "方法",
+    "策略",
+    "影响",
+    "变化",
+    "演进",
+    "重塑",
+    "生产力",
+    "流程",
+    "生态",
+    "格局",
+    "未来",
+    "挑战",
+    "破局",
+)
+
 # 标题命中以下任一模式，视为明显招聘/广告/资本财务/舆论/榜单流量内容并直接排除。
 # 只看标题，避免把摘要里正常提到“上线”“销量”等词的研发复盘误杀。
 HARD_EXCLUDE_TITLE_PATTERNS = (
@@ -1202,6 +1283,7 @@ def evaluate_item(
         "score": score,
         "reason": reason,
         # 以下为内部字段，写入 JSON 前会移除。
+        "_tier": "primary",
         "_source_key": source["key"],
         "_source_index": SOURCE_INDEX[source["key"]],
         "_explicit_original": bool(raw.get("is_original")),
@@ -1213,6 +1295,145 @@ def evaluate_item(
         "_keyword_points": keyword_points,
         "_craft_points": craft_points,
         "_method_points": method_points,
+        "_freshness_bonus": freshness_bonus,
+        "_negative_hits": negative_hits,
+        "_noise_hits": noise_hits,
+    }
+    return candidate, None, {}
+
+
+def build_reserve_reason(
+    topic_hits: list[str],
+    analysis_hits: list[str],
+    freshness_label: str,
+    negative_hits: list[str],
+    noise_hits: list[str],
+) -> str:
+    """同源补位候选的理由：明确标注是补位，并写清可迁移的学习视角/分析信号。"""
+    parts = ["编辑补位（同源次选）"]
+    if topic_hits:
+        parts.append("学习视角：" + _preview_hits(topic_hits, TAG_LIMIT))
+    if analysis_hits:
+        parts.append("分析信号：" + _preview_hits(analysis_hits, 5))
+    parts.append(freshness_label)
+    if noise_hits:
+        penalty = NOISE_PENALTY_PER_KEYWORD * len(noise_hits)
+        parts.append(
+            f"资讯化表述：{_preview_hits(noise_hits, 4)}（-{penalty} 分）"
+        )
+    if negative_hits:
+        penalty = NEGATIVE_PENALTY_PER_KEYWORD * len(negative_hits)
+        parts.append(
+            f"含负面词：{_preview_hits(negative_hits, 4)}（-{penalty} 分）"
+        )
+    return "；".join(parts)
+
+
+def evaluate_reserve_item(
+    raw: dict[str, Any],
+    source: dict[str, Any],
+    today: date,
+    active_seen_ids: set[str],
+) -> tuple[dict[str, Any] | None, str | None, dict[str, Any]]:
+    """把未通过主选门槛、但未被硬排除的条目转为同源补位候选。
+
+    补位只放宽“学习价值门槛”，不放宽标题硬排除、30 天窗口或 30 天冷却。
+    返回 (candidate, exclusion_code, detail)。
+    """
+    title = normalize_space(strip_html_to_text(raw.get("title", "")))
+    url = normalize_url(raw.get("url", ""))
+    if not title:
+        return None, "missing_title", {}
+    if not url:
+        return None, "missing_url", {"title": title}
+
+    excluded_match = hard_exclude_match(title)
+    if excluded_match:
+        return None, "hard_excluded", {"title": title, "match": excluded_match}
+
+    published_dt = raw.get("published_dt")
+    if not isinstance(published_dt, datetime):
+        return None, "missing_published_at", {"title": title}
+    if published_dt.tzinfo is None:
+        published_dt = published_dt.replace(tzinfo=BEIJING_TZ)
+    published_bj = published_dt.astimezone(BEIJING_TZ)
+
+    age_days = (today - published_bj.date()).days
+    if age_days < 0:
+        age_days = 0
+    if age_days >= RECENT_WINDOW_DAYS:
+        return None, "out_of_window", {"title": title, "age_days": age_days}
+
+    summary = truncate_summary(strip_html_to_text(raw.get("summary") or ""))
+    title_topic_hits = find_keyword_hits(title, RESERVE_TOPIC_KEYWORDS)
+    summary_topic_hits = find_keyword_hits(summary, RESERVE_TOPIC_KEYWORDS)
+    title_analysis_hits = find_keyword_hits(title, RESERVE_ANALYSIS_KEYWORDS)
+    summary_analysis_hits = find_keyword_hits(summary, RESERVE_ANALYSIS_KEYWORDS)
+
+    topic_points = 3 * len(title_topic_hits) + len(summary_topic_hits)
+    analysis_points = 2 * len(title_analysis_hits) + len(summary_analysis_hits)
+    keyword_points = topic_points + analysis_points
+    all_topic_hits = _unique_in_order([*title_topic_hits, *summary_topic_hits])
+    all_analysis_hits = _unique_in_order(
+        [*title_analysis_hits, *summary_analysis_hits]
+    )
+
+    combined_text = f"{title} {summary}"
+    negative_hits = find_keyword_hits(combined_text, NEGATIVE_KEYWORDS)
+    noise_hits = find_keyword_hits(combined_text, NEWS_NOISE_KEYWORDS)
+    freshness_bonus, freshness_label = freshness_tier(age_days)
+    score = (
+        keyword_points
+        + freshness_bonus
+        - NEGATIVE_PENALTY_PER_KEYWORD * len(negative_hits)
+        - NOISE_PENALTY_PER_KEYWORD * len(noise_hits)
+    )
+
+    article_id = make_article_id(source["key"], url, title)
+    if article_id in active_seen_ids:
+        return None, "seen_recently", {"title": title, "id": article_id}
+
+    tags = list(all_topic_hits[:TAG_LIMIT])
+    if not tags:
+        tags = list(all_analysis_hits[:TAG_LIMIT])
+    if not tags:
+        categories = [
+            normalize_space(str(category))
+            for category in raw.get("categories", [])
+            if normalize_space(str(category))
+        ]
+        tags = _unique_in_order(categories)[:3] or ["行业观察"]
+
+    reason = build_reserve_reason(
+        all_topic_hits,
+        all_analysis_hits,
+        freshness_label,
+        negative_hits,
+        noise_hits,
+    )
+    candidate: dict[str, Any] = {
+        "id": article_id,
+        "title": title,
+        "url": url,
+        "source": source["name"],
+        "published_at": published_bj.isoformat(timespec="seconds"),
+        "summary": summary,
+        "tags": tags,
+        "score": score,
+        "reason": reason,
+        # 以下为内部字段，写入 JSON 前会移除。
+        "_tier": "reserve",
+        "_source_key": source["key"],
+        "_source_index": SOURCE_INDEX[source["key"]],
+        "_explicit_original": bool(raw.get("is_original")),
+        "_owns_url": _source_owns_url(source, url),
+        "_url_key": canonical_url_key(url),
+        "_title_key": canonical_title_key(title),
+        "_published_ts": published_bj.timestamp(),
+        "_age_days": age_days,
+        "_keyword_points": keyword_points,
+        "_topic_points": topic_points,
+        "_analysis_points": analysis_points,
         "_freshness_bonus": freshness_bonus,
         "_negative_hits": negative_hits,
         "_noise_hits": noise_hits,
@@ -1238,6 +1459,7 @@ def public_pick(candidate: dict[str, Any]) -> dict[str, Any]:
 def _origin_priority(candidate: dict[str, Any]) -> tuple[Any, ...]:
     """跨来源去重时决定保留谁：明确原创 > 链接属于本来源域名 > 来源顺序 > 分数/时间。"""
     return (
+        0 if candidate.get("_tier") == "primary" else 1,
         0 if candidate["_explicit_original"] else 1,
         0 if candidate["_owns_url"] else 1,
         candidate["_source_index"],
@@ -1591,19 +1813,39 @@ def run(
     for source in SOURCES:
         key = source["key"]
         exclusions: dict[str, int] = {}
-        source_candidates: list[dict[str, Any]] = []
+        primary_candidates: list[dict[str, Any]] = []
+        reserve_candidates: list[dict[str, Any]] = []
+        below_primary_gate = 0
         for raw in raw_by_source[key]:
             candidate, exclusion, _detail = evaluate_item(
                 raw, source, today, active_seen_ids
             )
             if candidate is not None:
-                source_candidates.append(candidate)
+                primary_candidates.append(candidate)
+            elif exclusion == "below_learning_value":
+                below_primary_gate += 1
+                reserve, reserve_exclusion, _reserve_detail = evaluate_reserve_item(
+                    raw, source, today, active_seen_ids
+                )
+                if reserve is not None:
+                    reserve_candidates.append(reserve)
+                elif reserve_exclusion:
+                    exclusions[reserve_exclusion] = (
+                        exclusions.get(reserve_exclusion, 0) + 1
+                    )
             elif exclusion:
                 exclusions[exclusion] = exclusions.get(exclusion, 0) + 1
-        evaluated_by_source[key] = source_candidates
+        evaluated_by_source[key] = [*primary_candidates, *reserve_candidates]
         _log_exclusion_summary(
-            source["name"], len(raw_by_source[key]), exclusions, source_candidates
+            source["name"], len(raw_by_source[key]), exclusions, primary_candidates
         )
+        if below_primary_gate:
+            logger.info(
+                "%s 主选门槛未过 %d 条，其中 %d 条进入同源补位池。",
+                source["name"],
+                below_primary_gate,
+                len(reserve_candidates),
+            )
 
     all_candidates = [
         candidate
@@ -1625,13 +1867,32 @@ def run(
             updated_seen.setdefault(article_id, seen_day)
     for source in SOURCES:
         key = source["key"]
-        ranked = sorted(deduped_by_source[key], key=_pick_rank)
-        chosen = ranked[:PICKS_PER_SOURCE]
+        pool = deduped_by_source[key]
+        primary_ranked = sorted(
+            [candidate for candidate in pool if candidate["_tier"] == "primary"],
+            key=_pick_rank,
+        )
+        reserve_ranked = sorted(
+            [candidate for candidate in pool if candidate["_tier"] == "reserve"],
+            key=_pick_rank,
+        )
+        chosen = (primary_ranked + reserve_ranked)[:PICKS_PER_SOURCE]
+        primary_chosen = [c for c in chosen if c["_tier"] == "primary"]
+        reserve_chosen = [c for c in chosen if c["_tier"] == "reserve"]
+        if reserve_chosen:
+            logger.info(
+                "%s 主选 %d 篇，启用同源补位 %d 篇（同一来源最近 30 天内、未推荐且未被硬排除）。",
+                source["name"],
+                len(primary_chosen),
+                len(reserve_chosen),
+            )
         for candidate in chosen:
             updated_seen[candidate["id"]] = today.isoformat()
+            tier_label = "补位" if candidate["_tier"] == "reserve" else "主选"
             logger.info(
-                "%s 推荐：%s | 分数=%d | 理由=%s | %s",
+                "%s 推荐[%s]：%s | 分数=%d | 理由=%s | %s",
                 source["name"],
+                tier_label,
                 candidate["title"],
                 candidate["score"],
                 candidate["reason"],

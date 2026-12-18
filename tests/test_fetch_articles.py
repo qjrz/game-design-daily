@@ -384,6 +384,50 @@ class ScoringAndFilterTests(unittest.TestCase):
             self.assertEqual(exclusion, "hard_excluded", title)
             self.assertIn(expected_match, detail["match"], title)
 
+    def test_reserve_fallback_prefers_product_platform_analysis_over_ai_tool_talk(self):
+        lol_roblox = make_raw(
+            "gamelook",
+            "《英雄联盟》《云顶之弈》定制版进驻Roblox：拳头自降身价、还是大机会？",
+            "《云顶之弈》作为IP衍生的内置玩法，积累了大量用户，成为新趋势。",
+            datetime(2026, 12, 14, 11, 27, tzinfo=fa.BEIJING_TZ),
+        )
+        ai_talk = make_raw(
+            "gamelook",
+            "某AI大模型如何玩转游戏开发，让生产力飞升？",
+            "分享AI Coding Agent在研发流程中的提效实践。",
+            datetime(2026, 12, 18, 10, 0, tzinfo=fa.BEIJING_TZ),
+        )
+        product_case, ex1, _ = fa.evaluate_reserve_item(
+            lol_roblox, fa.SOURCE_BY_KEY["gamelook"], TODAY, set()
+        )
+        tool_talk, ex2, _ = fa.evaluate_reserve_item(
+            ai_talk, fa.SOURCE_BY_KEY["gamelook"], TODAY, set()
+        )
+        self.assertIsNone(ex1)
+        self.assertIsNone(ex2)
+        self.assertEqual(product_case["_tier"], "reserve")
+        self.assertEqual(
+            product_case["tags"], ["Roblox", "定制", "玩法", "用户", "IP衍生"]
+        )
+        self.assertTrue(product_case["reason"].startswith("编辑补位（同源次选）"))
+        self.assertIn(
+            "学习视角：Roblox、定制、玩法、用户、IP衍生", product_case["reason"]
+        )
+        self.assertIn("分析信号：机会、趋势", product_case["reason"])
+        self.assertGreater(product_case["score"], tool_talk["score"])
+
+        # 补位池仍然遵守标题硬排除：资本/招聘文章不能借补位混进来。
+        finance = make_raw(
+            "gamelook",
+            "腾讯入股前《梦幻西游》主策划创业公司",
+            "分享游戏设计方法论。",
+        )
+        blocked, exclusion, _ = fa.evaluate_reserve_item(
+            finance, fa.SOURCE_BY_KEY["gamelook"], TODAY, set()
+        )
+        self.assertIsNone(blocked)
+        self.assertEqual(exclusion, "hard_excluded")
+
     def test_hard_exclusion_of_obvious_ads_and_recruitment(self):
         for title in (
             "米哈游广州开启招聘，UE5 新项目招人",
@@ -727,8 +771,20 @@ class PipelineTests(unittest.TestCase):
                 ["gamelook", "gameres"],
             )
             gamelook, gameres = today["sources"]
-            self.assertEqual(len(gamelook["picks"]), 1)  # 仅 1 篇合格，不补造
+            # 主选 1 篇 + 同源补位 1 篇，保证每个来源 2 篇。
+            self.assertEqual(len(gamelook["picks"]), 2)
             self.assertEqual(len(gameres["picks"]), 2)
+            self.assertEqual(
+                [pick["title"] for pick in gamelook["picks"]],
+                ["游戏策划的系统设计方法", "本周值得关注的市场观察"],
+            )
+            self.assertTrue(
+                gamelook["picks"][0]["reason"].startswith("学习主题：")
+            )
+            self.assertTrue(
+                gamelook["picks"][1]["reason"].startswith("编辑补位（同源次选）")
+            )
+            self.assertEqual(gamelook["picks"][1]["tags"], ["观察"])
             self.assertEqual(
                 gameres["picks"][0]["title"], "数值策划与平衡性入门"
             )
@@ -748,15 +804,19 @@ class PipelineTests(unittest.TestCase):
                 "reason",
             }
             all_picks = [pick for source in today["sources"] for pick in source["picks"]]
-            self.assertEqual(len(all_picks), 3)
-            self.assertEqual(len({pick["id"] for pick in all_picks}), 3)
-            self.assertEqual(len({pick["url"] for pick in all_picks}), 3)
+            self.assertEqual(len(all_picks), 4)
+            self.assertEqual(len({pick["id"] for pick in all_picks}), 4)
+            self.assertEqual(len({pick["url"] for pick in all_picks}), 4)
             for pick in all_picks:
                 self.assertEqual(set(pick.keys()), pick_keys)
                 self.assertLessEqual(len(pick["summary"]), 120)
-                self.assertTrue(pick["reason"].startswith("学习主题："))
+                self.assertTrue(
+                    pick["reason"].startswith("学习主题：")
+                    or pick["reason"].startswith("编辑补位（同源次选）")
+                )
                 self.assertTrue(pick["tags"])
                 self.assertNotIn("_source_key", pick)
+                self.assertNotIn("_tier", pick)
 
             self.assertEqual(len(history["items"]), 1)
             self.assertEqual(history["items"][0]["date"], "2026-12-18")
@@ -801,8 +861,38 @@ class PipelineTests(unittest.TestCase):
             )
             self.assertEqual([item["date"] for item in history["items"]], ["2026-12-19", "2026-12-18"])
             self.assertEqual(history["items"][1]["sources"], first_today["sources"])
-            self.assertEqual(len(seen["ids"]), 3)
+            self.assertEqual(len(seen["ids"]), 4)
             self.assertTrue(all(day == "2026-12-18" for day in seen["ids"].values()))
+
+    def test_shortage_still_shown_when_only_hard_excluded_items_remain(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            gamelook_items = [
+                make_raw(
+                    "gamelook",
+                    "游戏策划的系统设计方法",
+                    "聊聊系统设计与玩家体验。",
+                    url="http://www.gamelook.com.cn/2026/12/800001/",
+                ),
+                make_raw(
+                    "gamelook",
+                    "游戏策划校招专场",
+                    "数值策划 关卡设计",
+                    url="http://www.gamelook.com.cn/2026/12/800002/",
+                ),
+                make_raw(
+                    "gamelook",
+                    "腾讯入股前《梦幻西游》主策划创业公司",
+                    "分享游戏设计方法论与系统设计。",
+                    url="http://www.gamelook.com.cn/2026/12/800003/",
+                ),
+            ]
+            fetchers = self._fetchers(gamelook_items=gamelook_items)
+            self.assertEqual(fa.run(data_dir, now=NOW, fetchers=fetchers), 0)
+            today = self._read(data_dir, "today.json")
+            # 只有 1 篇主选，另外两篇被硬排除，补位池为空：仍如实展示 1 篇。
+            self.assertEqual(len(today["sources"][0]["picks"]), 1)
+            self.assertEqual(len(today["sources"][1]["picks"]), 2)
 
     def test_force_today_re_curates_edition_and_keeps_previous_cooldowns(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -810,6 +900,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(fa.run(data_dir, now=NOW, fetchers=self._fetchers()), 0)
             first = self._read(data_dir, "today.json")
             old_gamelook_id = first["sources"][0]["picks"][0]["id"]
+            old_gamelook_reserve_id = first["sources"][0]["picks"][1]["id"]
             old_gameres_first_id = first["sources"][1]["picks"][0]["id"]
             old_gameres_second_id = first["sources"][1]["picks"][1]["id"]
 
@@ -870,11 +961,13 @@ class PipelineTests(unittest.TestCase):
             }
             # 被替换掉的旧文章不会立刻回炉：仍保留今天的冷却记录。
             self.assertNotIn(old_gameres_second_id, new_ids)
+            self.assertNotIn(old_gamelook_reserve_id, new_ids)
             self.assertEqual(seen["ids"][old_gameres_second_id], "2026-12-18")
+            self.assertEqual(seen["ids"][old_gamelook_reserve_id], "2026-12-18")
             self.assertTrue({old_gamelook_id, old_gameres_first_id} <= new_ids)
             self.assertEqual(
                 set(seen["ids"]),
-                new_ids | {old_gameres_second_id},
+                new_ids | {old_gameres_second_id, old_gamelook_reserve_id},
             )
             self.assertEqual([item["date"] for item in history["items"]], ["2026-12-18"])
             self.assertEqual(history["items"][0]["sources"], today["sources"])
