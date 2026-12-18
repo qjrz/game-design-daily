@@ -1,0 +1,63 @@
+{
+  "items": [
+    {
+      "date": "2026-12-18",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-62833229506932ed",
+              "title": "《蔚蓝档案》制作人金用河回应Dynamis One争议：“深感失望和被背叛”",
+              "url": "http://www.gamelook.com.cn/2026/12/608566/",
+              "source": "GameLook",
+              "published_at": "2026-12-14T10:16:41+08:00",
+              "summary": "前几天，被称为“BA叛忍”的由前《蔚蓝档案》主创团队成立的Dynamis One，与老东家Nexon之间的大战闹得沸沸扬...",
+              "tags": [
+                "制作人"
+              ],
+              "score": 6,
+              "reason": "命中关键词：制作人；近 7 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": [
+            {
+              "id": "gameres-95f0dbb9eb497f3e",
+              "title": "《龙胤立志传》制作人分享10年3款作品开发经验【2026 CiGADC】",
+              "url": "https://www.gameres.com/901203906.html",
+              "source": "GameRes 游资网",
+              "published_at": "2026-12-16T00:00:00+08:00",
+              "summary": "TPP STUDIO制作人朱晨在2026 CiGA开发者大会上，分享10年开发《归家异途》系列、《龙胤立志传》三款作品的经验教训，及独立游戏开发的方法论与感悟。",
+              "tags": [
+                "制作人",
+                "独立游戏"
+              ],
+              "score": 10,
+              "reason": "命中关键词：制作人、独立游戏；近 3 天发布"
+            },
+            {
+              "id": "gameres-75785a280a0e53e1",
+              "title": "数值策划挂在嘴边的15个词，到底在说什么？",
+              "url": "https://www.gameres.com/901203876.html",
+              "source": "GameRes 游资网",
+              "published_at": "2026-12-14T00:00:00+08:00",
+              "summary": "梳理数值策划常用的专业术语，涵盖数值规划、期望、锚点、鲁棒性等概念的定义与应用，帮助从业者入门理解数值策划工作。",
+              "tags": [
+                "数值策划"
+              ],
+              "score": 7,
+              "reason": "命中关键词：数值策划；近 7 天发布"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

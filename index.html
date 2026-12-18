@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="每日游戏策划阅读：每天从 GameLook 与 GameRes 游资网精选游戏策划文章，练习系统、数值、关卡、叙事与玩法设计。">
+  <title>每日游戏策划阅读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b54428'/%3E%3Cpath d='M18 18h28v6H18zm0 12h28v6H18zm0 12h18v6H18z' fill='%23fbf8f1'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">跳到今日推荐</a>
+
+  <div class="page">
+    <header class="site-header" aria-labelledby="site-title">
+      <div class="masthead">
+        <div class="masthead__copy">
+          <p class="eyebrow">
+            <span class="eyebrow__line" aria-hidden="true"></span>
+            GAME DESIGN DAILY · 策划人的晨读
+          </p>
+          <h1 id="site-title">每日游戏策划阅读</h1>
+          <p class="tagline">每天精选游戏策划文章，从系统、数值到叙事与体验，读一点真正有用的设计方法。</p>
+        </div>
+        <div class="date-card" aria-hidden="true">
+          <span class="date-card__month" id="date-card-month">----</span>
+          <span class="date-card__day" id="date-card-day">--</span>
+          <span class="date-card__weekday" id="date-card-weekday">--</span>
+        </div>
+      </div>
+
+      <dl class="stats" aria-label="今日概览">
+        <div class="stat">
+          <dt>今日日期</dt>
+          <dd id="stat-date">加载中…</dd>
+        </div>
+        <div class="stat">
+          <dt>最后更新</dt>
+          <dd id="stat-updated">加载中…</dd>
+        </div>
+        <div class="stat stat--count">
+          <dt>今日共</dt>
+          <dd><span id="stat-count">–</span><span class="stat__unit">篇</span></dd>
+        </div>
+      </dl>
+      <p class="notice" id="stale-notice" role="status" hidden></p>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="today" aria-labelledby="today-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">TODAY'S PICKS</p>
+            <h2 id="today-heading">今日推荐</h2>
+          </div>
+          <p class="section-note">每个来源独立推荐 · 最多 2 篇</p>
+        </div>
+
+        <div class="toolbar" id="toolbar" hidden>
+          <div class="filters" role="group" aria-label="按来源或已读状态筛选">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
+              全部<span class="filter-count" data-count="all">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="gamelook" aria-pressed="false">
+              GameLook<span class="filter-count" data-count="gamelook">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="gameres" aria-pressed="false">
+              GameRes<span class="filter-count" data-count="gameres">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="unread" aria-pressed="false">
+              未读<span class="filter-count" data-count="unread">0</span>
+            </button>
+          </div>
+          <div class="search">
+            <label class="sr-only" for="search-input">搜索标题和摘要</label>
+            <svg class="search__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="5.5"></circle>
+              <path d="m13 13 4 4"></path>
+            </svg>
+            <input
+              class="search__input"
+              id="search-input"
+              type="search"
+              inputmode="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="搜索标题或摘要"
+            >
+            <button type="button" class="search__clear" id="search-clear" aria-label="清空搜索" hidden>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="m3.5 3.5 9 9m0-9-9 9"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="results-status" id="results-status" role="status" aria-live="polite"></p>
+
+        <div class="content" id="content">
+          <div class="loading-state" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>正在整理今天的策划文章…</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="history-wrap" aria-labelledby="history-heading">
+        <details class="history" id="history-panel">
+          <summary class="history__summary">
+            <span class="history__title-group">
+              <span class="history__kicker">ARCHIVE</span>
+              <span class="history__title" id="history-heading">历史推荐</span>
+            </span>
+            <span class="history__meta" id="history-meta">最近 14 天</span>
+            <span class="history__chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3.5 6 4.5 4.5L12.5 6"></path>
+              </svg>
+            </span>
+          </summary>
+          <div class="history__body" id="history-content">
+            <p class="history-empty">正在读取历史推荐…</p>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>内容来自 <a href="https://www.gamelook.com.cn/" target="_blank" rel="noopener noreferrer">GameLook</a> 与 <a href="https://www.gameres.com/list/25" target="_blank" rel="noopener noreferrer">GameRes 游资网</a> 的公开列表与 RSS 摘要，仅作学习索引；原文版权归原作者所有。</p>
+      <p class="site-footer__meta">
+        <span>每日北京时间 07:00 自动更新 · 规则推荐，无大模型生成</span>
+        <a class="back-to-top" href="#top">回到顶部 ↑</a>
+      </p>
+    </footer>
+  </div>
+
+  <noscript>
+    <div class="noscript">这个页面需要启用 JavaScript 才能读取推荐数据。</div>
+  </noscript>
+</body>
+</html>
