@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import argparse
 import copy
 import hashlib
 import html
@@ -54,38 +55,193 @@ MAX_RETRIES = 2               # 首次失败后再重试 2 次，共 3 次尝试
 RETRY_BACKOFF_SECONDS = 1.0   # 指数退避：1s、2s
 USER_AGENT = (
     "Mozilla/5.0 (compatible; GameDesignDaily/1.0; "
-    "+https://github.com/your-account/game-design-daily)"
+    "+https://github.com/qjrz/game-design-daily)"
 )
 
 # 摘要与展示。
 SUMMARY_LIMIT = 120           # 含省略号在内不超过 120 个字符
 TAG_LIMIT = 6
 
-# 推荐规则。
+# 推荐规则（编辑视角：学习价值优先；规则可解释，不调用大模型）。
+#
+# 1) CORE_KEYWORDS：游戏策划/设计主题词，标题命中 +3、摘要命中 +1。
+# 2) LEARNING_SIGNAL_KEYWORDS：方法、经验、复盘、案例等“学习信号”，标题 +2、摘要 +1。
+# 3) STRONG_TITLE_CRAFT_KEYWORDS：标题只要出现这些强主题词，就直接通过学习价值门槛。
 CORE_KEYWORDS = (
+    "游戏策划案",
+    "游戏体验设计",
+    "AI 辅助设计",
+    "AI辅助设计",
+    "游戏设计",
     "游戏策划",
+    "系统策划",
+    "数值策划",
+    "关卡策划",
+    "文案策划",
+    "剧情策划",
+    "主策划",
     "策划",
     "系统设计",
-    "数值策划",
+    "数值设计",
     "关卡设计",
     "叙事设计",
+    "剧情设计",
     "世界观",
+    "角色设定",
     "经济系统",
+    "经济模型",
+    "战斗系统",
     "战斗设计",
     "玩法设计",
-    "制作人",
-    "设计文档",
-    "GDD",
+    "核心玩法",
+    "玩法",
+    "机制设计",
+    "游戏机制",
+    "潜行机制",
+    "潜行",
+    "机制",
+    "关卡节奏",
+    "数值体系",
+    "数值体验",
+    "数值平衡",
+    "成长曲线",
+    "成长数值",
     "平衡性",
+    "付费设计",
+    "商业模式",
+    "游戏体验",
+    "体验设计",
+    "玩家体验",
+    "情感体验",
+    "心流",
+    "正反馈",
+    "反馈循环",
+    "反馈",
     "留存",
     "商业化",
-    "玩家体验",
+    "设计文档",
+    "GDD",
     "原型",
     "迭代",
-    "机制",
-    "反馈",
     "独立游戏",
-    "AI 辅助设计",
+    "制作人",
+    "主创",
+    "游戏设计师",
+    "配表",
+    "反拆",
+    "立项",
+    "叙事",
+)
+
+STRONG_TITLE_CRAFT_KEYWORDS = frozenset(
+    {
+        "游戏策划案",
+        "游戏体验设计",
+        "游戏设计",
+        "游戏策划",
+        "系统策划",
+        "数值策划",
+        "关卡策划",
+        "文案策划",
+        "剧情策划",
+        "系统设计",
+        "数值设计",
+        "关卡设计",
+        "叙事设计",
+        "剧情设计",
+        "世界观",
+        "角色设定",
+        "经济系统",
+        "经济模型",
+        "战斗系统",
+        "战斗设计",
+        "玩法设计",
+        "核心玩法",
+        "机制设计",
+        "游戏机制",
+        "潜行机制",
+        "关卡节奏",
+        "数值体系",
+        "数值体验",
+        "数值平衡",
+        "成长曲线",
+        "成长数值",
+        "平衡性",
+        "付费设计",
+        "游戏体验",
+        "体验设计",
+        "玩家体验",
+        "情感体验",
+        "心流",
+        "正反馈",
+        "反馈循环",
+        "设计文档",
+        "GDD",
+        "配表",
+        "反拆",
+        "立项",
+    }
+)
+
+LEARNING_SIGNAL_KEYWORDS = (
+    "方法论",
+    "设计复盘",
+    "经验分享",
+    "避坑指南",
+    "问答实录",
+    "复盘",
+    "拆解",
+    "案例",
+    "实战",
+    "经验",
+    "教训",
+    "心得",
+    "底层思考",
+    "底层逻辑",
+    "入门",
+    "进阶",
+    "指南",
+    "原则",
+    "框架",
+    "逻辑",
+    "如何",
+    "为什么",
+    "怎么",
+    "怎样",
+    "从零开始",
+    "掌握",
+    "揭秘",
+    "分享",
+    "问答",
+    "访谈",
+    "对谈",
+    "开发者大会",
+    "GDC",
+    "CiGADC",
+    "设计思路",
+    "设计方法",
+    "设计逻辑",
+    "设计哲学",
+    "技巧",
+    "避坑",
+    "启示",
+    "实录",
+    "总结",
+    "梳理",
+    "解析",
+    "详解",
+    "解读",
+    "术语",
+    "定义",
+    "原理",
+    "讲解",
+    "建议",
+    "思路",
+    "感悟",
+    "开发经验",
+    "研发",
+    "设计过程",
+    "创作过程",
 )
 
 NEGATIVE_KEYWORDS = (
@@ -101,13 +257,76 @@ NEGATIVE_KEYWORDS = (
 
 NEGATIVE_PENALTY_PER_KEYWORD = 2
 
-# 关键词分低于该值的文章不进入候选：
-#   标题命中至少 1 个核心词（3 分），或摘要命中至少 3 个不同核心词（3 分）。
-# 这样可过滤只在摘要里偶然出现“机制”“迭代”等泛词的无关新闻。
-MIN_KEYWORD_POINTS = 3
+# 行业资讯/资本/流量/舆论类表述：只扣分并写入理由，不直接排除。
+# 例如带“预告”“TGA”的研发访谈仍可能很有学习价值，因此不因单个资讯词一票否决。
+NEWS_NOISE_KEYWORDS = (
+    "入股",
+    "融资",
+    "领投",
+    "跟投",
+    "估值",
+    "财报",
+    "营收",
+    "净利",
+    "亏损",
+    "股价",
+    "市值",
+    "收购",
+    "并购",
+    "重组",
+    "上市",
+    "退市",
+    "董事会",
+    "董事",
+    "任免",
+    "组织架构",
+    "裁员",
+    "破产",
+    "停运",
+    "关服",
+    "诉讼",
+    "侵权",
+    "抄袭",
+    "争议",
+    "风波",
+    "回应",
+    "畅销榜",
+    "收入榜",
+    "下载榜",
+    "出海收入",
+    "销量",
+    "爆卖",
+    "同时在线",
+    "大奖",
+    "颁奖",
+    "TGA",
+    "发布会",
+    "首曝",
+    "预告",
+    "定档",
+    "开测",
+    "公测",
+    "联动",
+    "皮肤",
+    "版本更新",
+    "税收",
+    "补贴",
+    "版号",
+    "政策",
+    "分析师",
+    "大盘",
+    "同比",
+    "市场份额",
+    "日活",
+    "月活",
+)
 
-# 标题命中以下任一模式，视为明显招聘/广告并直接排除。
+NOISE_PENALTY_PER_KEYWORD = 1
+
+# 标题命中以下任一模式，视为明显招聘/广告/资本财务/舆论/榜单流量内容并直接排除。
+# 只看标题，避免把摘要里正常提到“上线”“销量”等词的研发复盘误杀。
 HARD_EXCLUDE_TITLE_PATTERNS = (
+    # 招聘 / 广告 / 活动
     r"招聘",
     r"校招",
     r"诚聘",
@@ -129,6 +348,64 @@ HARD_EXCLUDE_TITLE_PATTERNS = (
     r"招商加盟",
     r"(?:扫码|立即|点击|免费)下载",
     r"(?:首充|充值返利|充值送)",
+    # 资本 / 财务 / 公司治理
+    r"入股",
+    r"融资",
+    r"领投",
+    r"跟投",
+    r"估值",
+    r"财报",
+    r"营收",
+    r"净利",
+    r"亏损",
+    r"股价",
+    r"市值",
+    r"收购",
+    r"并购",
+    r"重组",
+    r"退市",
+    r"董事会",
+    r"任免",
+    r"组织架构",
+    r"裁员",
+    r"破产",
+    r"停运",
+    r"关服",
+    r"工商变更",
+    r"股东",
+    r"减持",
+    r"套现",
+    r"募资",
+    r"招股",
+    r"税收抵免",
+    r"补贴",
+    r"版号",
+    # 纠纷 / 舆论
+    r"回应.{0,20}(?:争议|质疑)",
+    r"(?:卷入|陷入|引发).{0,10}(?:争议|风波)",
+    r"骂战",
+    r"互撕",
+    r"诉讼",
+    r"侵权",
+    r"抄袭",
+    r"官司",
+    # 纯榜单 / 销量 / 在线数据 / 行业宏观
+    r"畅销榜",
+    r"收入榜",
+    r"下载榜",
+    r"出海收入",
+    r"销量榜",
+    r"爆卖",
+    r"(?:销量|售出|卖出).{0,6}(?:万套|万份|万|亿)",
+    r"同时在线",
+    r"狂揽.{0,6}奖",
+    r"横扫.{0,6}奖",
+    r"颁奖礼",
+    r"获奖名单",
+    r"高管.{0,8}(?:预算|收入|营销)",
+    r"分析师",
+    r"同比(?:暴增|增长|下滑|下降)",
+    r"市场份额",
 )
 
 TRACKING_QUERY_PARAMS = frozenset(
@@ -778,15 +1055,33 @@ def freshness_tier(age_days: int) -> tuple[int, str]:
     return 1, "近 30 天发布"
 
 
+def _preview_hits(hits: list[str], limit: int) -> str:
+    shown = "、".join(hits[:limit])
+    return shown + ("等" if len(hits) > limit else "")
+
+
 def build_reason(
-    keyword_hits: list[str],
+    craft_hits: list[str],
+    method_hits: list[str],
     freshness_label: str,
     negative_hits: list[str],
+    noise_hits: list[str],
 ) -> str:
-    parts = ["命中关键词：" + "、".join(keyword_hits), freshness_label]
+    """把规则判断翻译成具体、可核对的推荐理由。"""
+    parts = ["学习主题：" + _preview_hits(craft_hits, TAG_LIMIT)]
+    if method_hits:
+        parts.append("方法/经验：" + _preview_hits(method_hits, 5))
+    parts.append(freshness_label)
+    if noise_hits:
+        penalty = NOISE_PENALTY_PER_KEYWORD * len(noise_hits)
+        parts.append(
+            f"资讯化表述：{_preview_hits(noise_hits, 4)}（-{penalty} 分）"
+        )
     if negative_hits:
         penalty = NEGATIVE_PENALTY_PER_KEYWORD * len(negative_hits)
-        parts.append(f"含负面词：{'、'.join(negative_hits)}（-{penalty} 分）")
+        parts.append(
+            f"含负面词：{_preview_hits(negative_hits, 4)}（-{penalty} 分）"
+        )
     return "；".join(parts)
 
 
@@ -838,30 +1133,64 @@ def evaluate_item(
         return None, "out_of_window", {"title": title, "age_days": age_days}
 
     summary = truncate_summary(strip_html_to_text(raw.get("summary") or ""))
-    title_hits = find_keyword_hits(title, CORE_KEYWORDS)
-    summary_hits = find_keyword_hits(summary, CORE_KEYWORDS)
-    keyword_points = 3 * len(title_hits) + len(summary_hits)
-    if keyword_points < MIN_KEYWORD_POINTS:
-        return None, "below_keyword_threshold", {
+
+    # 编辑视角：同时看“设计主题”和“方法/经验信号”，不把纯资讯当成学习材料。
+    title_craft_hits = find_keyword_hits(title, CORE_KEYWORDS)
+    summary_craft_hits = find_keyword_hits(summary, CORE_KEYWORDS)
+    title_method_hits = find_keyword_hits(title, LEARNING_SIGNAL_KEYWORDS)
+    summary_method_hits = find_keyword_hits(summary, LEARNING_SIGNAL_KEYWORDS)
+
+    craft_points = 3 * len(title_craft_hits) + len(summary_craft_hits)
+    method_points = 2 * len(title_method_hits) + len(summary_method_hits)
+    keyword_points = craft_points + method_points
+    all_craft_hits = _unique_in_order([*title_craft_hits, *summary_craft_hits])
+    all_method_hits = _unique_in_order([*title_method_hits, *summary_method_hits])
+
+    has_strong_title_craft = any(
+        hit in STRONG_TITLE_CRAFT_KEYWORDS for hit in title_craft_hits
+    )
+    has_strong_summary_craft = any(
+        hit in STRONG_TITLE_CRAFT_KEYWORDS for hit in summary_craft_hits
+    )
+    has_title_signal = bool(title_craft_hits or title_method_hits)
+    passes_learning_gate = has_strong_title_craft or (
+        has_title_signal
+        and bool(all_craft_hits)
+        and bool(all_method_hits)
+        and keyword_points >= 5
+        and (craft_points >= 3 or has_strong_summary_craft)
+    )
+    if not passes_learning_gate:
+        return None, "below_learning_value", {
             "title": title,
             "keyword_points": keyword_points,
+            "craft_hits": all_craft_hits,
+            "method_hits": all_method_hits,
         }
 
-    # 负面词在标题与摘要的并集上按“不同词”扣分；硬广/招聘已在前面直接排除。
-    negative_hits = find_keyword_hits(f"{title} {summary}", NEGATIVE_KEYWORDS)
+    # 负面词（广告/招聘）与资讯化表述按“不同词”扣分；硬广、资本、舆论等已在标题层直接排除。
+    combined_text = f"{title} {summary}"
+    negative_hits = find_keyword_hits(combined_text, NEGATIVE_KEYWORDS)
+    noise_hits = find_keyword_hits(combined_text, NEWS_NOISE_KEYWORDS)
     freshness_bonus, freshness_label = freshness_tier(age_days)
     score = (
         keyword_points
         + freshness_bonus
         - NEGATIVE_PENALTY_PER_KEYWORD * len(negative_hits)
+        - NOISE_PENALTY_PER_KEYWORD * len(noise_hits)
     )
 
-    all_hits = _unique_in_order([*title_hits, *summary_hits])
     article_id = make_article_id(source["key"], url, title)
     if article_id in active_seen_ids:
         return None, "seen_recently", {"title": title, "id": article_id}
 
-    reason = build_reason(all_hits, freshness_label, negative_hits)
+    reason = build_reason(
+        all_craft_hits,
+        all_method_hits,
+        freshness_label,
+        negative_hits,
+        noise_hits,
+    )
     candidate: dict[str, Any] = {
         "id": article_id,
         "title": title,
@@ -869,7 +1198,7 @@ def evaluate_item(
         "source": source["name"],
         "published_at": published_bj.isoformat(timespec="seconds"),
         "summary": summary,
-        "tags": all_hits[:TAG_LIMIT],
+        "tags": all_craft_hits[:TAG_LIMIT],
         "score": score,
         "reason": reason,
         # 以下为内部字段，写入 JSON 前会移除。
@@ -882,8 +1211,11 @@ def evaluate_item(
         "_published_ts": published_bj.timestamp(),
         "_age_days": age_days,
         "_keyword_points": keyword_points,
+        "_craft_points": craft_points,
+        "_method_points": method_points,
         "_freshness_bonus": freshness_bonus,
         "_negative_hits": negative_hits,
+        "_noise_hits": noise_hits,
     }
     return candidate, None, {}
 
@@ -1136,12 +1468,12 @@ def _log_exclusion_summary(
     candidates: list[dict[str, Any]],
 ) -> None:
     labels = {
-        "hard_excluded": "明显招聘/广告",
+        "hard_excluded": "标题硬排除（招聘/广告/资本/舆论/榜单流量）",
         "missing_title": "缺标题",
         "missing_url": "缺链接",
         "missing_published_at": "发布时间缺失或无法解析",
         "out_of_window": "超出最近 30 天",
-        "below_keyword_threshold": "核心关键词分不足",
+        "below_learning_value": "主题/方法信号不足",
         "seen_recently": "30 天内已推荐",
     }
     detail = "，".join(
@@ -1164,8 +1496,13 @@ def run(
     now: datetime | None = None,
     session: requests.Session | None = None,
     fetchers: dict[str, Callable[[], list[dict[str, Any]]]] | None = None,
+    force_today: bool = False,
 ) -> int:
-    """执行一次完整更新。返回 0 表示成功，1 表示失败且未覆盖旧数据。"""
+    """执行一次完整更新。返回 0 表示成功，1 表示失败且未覆盖旧数据。
+
+    force_today=True 时忽略“当天已生成则保持不变”的保护，按当前规则重算今天这一期；
+    当天早些时候推荐过的文章仍保留在 seen 冷却记录中。
+    """
     if now is None:
         now = datetime.now(BEIJING_TZ)
     elif now.tzinfo is None:
@@ -1216,14 +1553,38 @@ def run(
     history_has_today = any(
         entry.get("date") == today.isoformat() for entry in existing_history
     )
-    if is_complete_edition(existing_today, today.isoformat()) and history_has_today:
+    if (
+        not force_today
+        and is_complete_edition(existing_today, today.isoformat())
+        and history_has_today
+    ):
         logger.info(
             "今日（%s）的推荐已经生成，保持当天结果不变；两个来源均已验证可访问。",
             today.isoformat(),
         )
         return 0
 
-    active_seen = prune_seen(load_seen(seen_path), today)
+    if force_today:
+        logger.info(
+            "force_today 已启用：忽略当天已有结果，按当前编辑规则重算 %s 的推荐。",
+            today.isoformat(),
+        )
+
+    pruned_seen = prune_seen(load_seen(seen_path), today)
+    earlier_today_seen: dict[str, str] = {}
+    if force_today:
+        earlier_today_seen = {
+            article_id: seen_day
+            for article_id, seen_day in pruned_seen.items()
+            if seen_day == today.isoformat()
+        }
+        active_seen = {
+            article_id: seen_day
+            for article_id, seen_day in pruned_seen.items()
+            if seen_day != today.isoformat()
+        }
+    else:
+        active_seen = pruned_seen
     active_seen_ids = set(active_seen)
 
     evaluated_by_source: dict[str, list[dict[str, Any]]] = {}
@@ -1258,6 +1619,10 @@ def run(
 
     sources_payload: list[dict[str, Any]] = []
     updated_seen = dict(active_seen)
+    # 重算当天这一期时，早些时候推荐过的文章仍保留冷却，避免被替换后又立刻回炉。
+    if force_today:
+        for article_id, seen_day in earlier_today_seen.items():
+            updated_seen.setdefault(article_id, seen_day)
     for source in SOURCES:
         key = source["key"]
         ranked = sorted(deduped_by_source[key], key=_pick_rank)
@@ -1315,6 +1680,18 @@ def run(
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="抓取 GameLook RSS 与 GameRes 策划栏目，生成每日游戏策划阅读推荐。"
+    )
+    parser.add_argument(
+        "--force-today",
+        action="store_true",
+        help=(
+            "忽略当天已有推荐，按当前规则重算今天这一期；"
+            "当天已推荐过的文章仍保留 30 天冷却记录。"
+        ),
+    )
+    args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
@@ -1322,7 +1699,7 @@ def main() -> int:
         stream=sys.stdout,
     )
     try:
-        return run()
+        return run(force_today=args.force_today)
     except Exception:  # noqa: BLE001 - 顶层兜底，确保 CI 得到非零退出码
         logger.exception("脚本异常终止")
         return 1

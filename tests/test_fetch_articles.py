@@ -141,13 +141,15 @@ class GamelookParsingTests(unittest.TestCase):
         )
         self.assertEqual(
             candidate["tags"],
-            ["系统设计", "数值策划", "平衡性", "关卡设计", "玩家体验"],
+            ["数值策划", "系统设计", "平衡性", "关卡设计", "玩家体验"],
         )
-        # 标题 3 个核心词 = 9；摘要 3 个核心词 = 3；近 3 天 = 5
-        self.assertEqual(candidate["score"], 17)
+        # 主题分：标题 3 词 = 9，摘要 3 词 = 3；方法分：标题 2 词 = 4，摘要 1 词 = 1；近 3 天 = 5
+        self.assertEqual(candidate["_craft_points"], 12)
+        self.assertEqual(candidate["_method_points"], 5)
+        self.assertEqual(candidate["score"], 22)
         self.assertEqual(
             candidate["reason"],
-            "命中关键词：系统设计、数值策划、平衡性、关卡设计、玩家体验；近 3 天发布",
+            "学习主题：数值策划、系统设计、平衡性、关卡设计、玩家体验；方法/经验：设计复盘、如何、拆解；近 3 天发布",
         )
 
         undated, exclusion, _ = evaluate(second)
@@ -267,9 +269,14 @@ class GameresParsingTests(unittest.TestCase):
         candidate, exclusion, _ = evaluate(raw_items[0])
         self.assertIsNone(exclusion)
         self.assertEqual(candidate["published_at"], "2026-12-18T08:54:17+08:00")
-        self.assertEqual(candidate["tags"], ["数值策划"])
-        self.assertEqual(candidate["score"], 9)  # 标题 3 + 摘要 1 + 近 3 天 5
-        self.assertEqual(candidate["reason"], "命中关键词：数值策划；近 3 天发布")
+        self.assertEqual(
+            candidate["tags"], ["数值策划", "数值设计", "数值体验", "成长数值"]
+        )
+        self.assertEqual(candidate["score"], 19)
+        self.assertEqual(
+            candidate["reason"],
+            "学习主题：数值策划、数值设计、数值体验、成长数值；方法/经验：底层思考、逻辑、分享；近 3 天发布",
+        )
 
     def test_selector_failure_raises_clear_error_instead_of_fake_data(self):
         html = b"<html><body><article class='hot-item'>x</article></body></html>"
@@ -293,7 +300,7 @@ class ScoringAndFilterTests(unittest.TestCase):
             ["数值策划"],
         )
 
-    def test_relevance_threshold_blocks_single_generic_summary_hit(self):
+    def test_editorial_gate_blocks_generic_news_and_summary_only_keyword_salad(self):
         weak = make_raw(
             "gamelook",
             "行业观察：本周值得关注的几件事",
@@ -301,20 +308,81 @@ class ScoringAndFilterTests(unittest.TestCase):
         )
         candidate, exclusion, detail = evaluate(weak)
         self.assertIsNone(candidate)
-        self.assertEqual(exclusion, "below_keyword_threshold")
+        self.assertEqual(exclusion, "below_learning_value")
         self.assertEqual(detail["keyword_points"], 2)
 
-        three_hits = make_raw(
+        # 只是摘要罗列几个核心词、标题没有任何主题/方法信号，不再自动通过。
+        summary_salad = make_raw(
             "gamelook",
             "行业观察：本周值得关注的几件事",
             "数值策划、关卡设计与平衡性一次讲清。",
         )
-        candidate, exclusion, _ = evaluate(three_hits)
+        candidate, exclusion, _ = evaluate(summary_salad)
+        self.assertIsNone(candidate)
+        self.assertEqual(exclusion, "below_learning_value")
+
+        # 标题有“方法/解析”信号，摘要集中出现强设计主题时可以通过。
+        positive = make_raw(
+            "gamelook",
+            "深度解析：爆款游戏的设计方法",
+            "数值策划、关卡设计与平衡性一次讲清。",
+        )
+        candidate, exclusion, _ = evaluate(positive)
         self.assertIsNone(exclusion)
         self.assertEqual(
             candidate["tags"], ["数值策划", "关卡设计", "平衡性"]
         )
-        self.assertEqual(candidate["score"], 8)  # 3 个摘要词 + 近 3 天 5 分
+        self.assertEqual(candidate["score"], 12)
+        self.assertEqual(
+            candidate["reason"],
+            "学习主题：数值策划、关卡设计、平衡性；方法/经验：设计方法、解析；近 3 天发布",
+        )
+
+        # 只有“AI 如何提升开发效率”的泛开发资讯，不应仅凭“游戏开发+如何”进入推荐。
+        ai_tool_talk = make_raw(
+            "gamelook",
+            "某AI大模型如何玩转游戏开发，让生产力飞升？",
+            "分享AI Coding Agent在研发流程中的提效实践。",
+        )
+        candidate, exclusion, _ = evaluate(ai_tool_talk)
+        self.assertIsNone(candidate)
+        self.assertEqual(exclusion, "below_learning_value")
+
+    def test_editorial_gate_accepts_design_interview_with_news_noise_penalty(self):
+        raw = make_raw(
+            "gamelook",
+            "把生化模式做成3A潜行？《穿越火线：潜伏》主创揭秘“异种Xeno”与CF起源故事",
+            "今天上午，官方在TGA舞台上带来了全新预告，展示了游戏内的敌人与实机画面。",
+            datetime(2026, 12, 14, 11, 25, tzinfo=fa.BEIJING_TZ),
+        )
+        candidate, exclusion, _ = evaluate(raw)
+        self.assertIsNone(exclusion)
+        self.assertEqual(candidate["tags"], ["潜行", "主创"])
+        # 主题 2 词 = 6；方法“揭秘”= 2；近 7 天 +3；资讯词 TGA、预告 -2
+        self.assertEqual(candidate["score"], 9)
+        self.assertEqual(
+            candidate["reason"],
+            "学习主题：潜行、主创；方法/经验：揭秘；近 7 天发布；资讯化表述：TGA、预告（-2 分）",
+        )
+
+    def test_senior_editorial_hard_excludes_capital_controversy_and_sales_noise(self):
+        cases = {
+            "腾讯、莉莉丝相继入股前《梦幻西游》主策划戴彦祺创业公司": "入股",
+            "《蔚蓝档案》制作人金用河回应Dynamis One争议：“深感失望和被背叛”": "争议",
+            "《酒鬼女神的酒诡》一周Steam爆卖200万套！主题曲播放量3000万次": "爆卖",
+            "某大厂主策划分享：如何靠一款手游同时在线破百万": "同时在线",
+            "某工作室拿到新一轮融资，主策划分享立项方法论": "融资",
+        }
+        for title, expected_match in cases.items():
+            raw = make_raw(
+                "gamelook",
+                title,
+                "分享游戏设计方法论、系统设计与玩家体验的复盘。",
+            )
+            candidate, exclusion, detail = evaluate(raw)
+            self.assertIsNone(candidate, title)
+            self.assertEqual(exclusion, "hard_excluded", title)
+            self.assertIn(expected_match, detail["match"], title)
 
     def test_hard_exclusion_of_obvious_ads_and_recruitment(self):
         for title in (
@@ -353,7 +421,7 @@ class ScoringAndFilterTests(unittest.TestCase):
         self.assertEqual(candidate["score"], 5)
         self.assertEqual(
             candidate["reason"],
-            "命中关键词：游戏策划、留存、商业化、玩家体验；近 30 天发布；含负面词：下载、充值、广告（-6 分）",
+            "学习主题：游戏策划、留存、商业化、玩家体验；近 30 天发布；含负面词：下载、充值、广告（-6 分）",
         )
         self.assertEqual(
             candidate["tags"], ["游戏策划", "留存", "商业化", "玩家体验"]
@@ -686,7 +754,7 @@ class PipelineTests(unittest.TestCase):
             for pick in all_picks:
                 self.assertEqual(set(pick.keys()), pick_keys)
                 self.assertLessEqual(len(pick["summary"]), 120)
-                self.assertTrue(pick["reason"].startswith("命中关键词："))
+                self.assertTrue(pick["reason"].startswith("学习主题："))
                 self.assertTrue(pick["tags"])
                 self.assertNotIn("_source_key", pick)
 
@@ -735,6 +803,81 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(history["items"][1]["sources"], first_today["sources"])
             self.assertEqual(len(seen["ids"]), 3)
             self.assertTrue(all(day == "2026-12-18" for day in seen["ids"].values()))
+
+    def test_force_today_re_curates_edition_and_keeps_previous_cooldowns(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            self.assertEqual(fa.run(data_dir, now=NOW, fetchers=self._fetchers()), 0)
+            first = self._read(data_dir, "today.json")
+            old_gamelook_id = first["sources"][0]["picks"][0]["id"]
+            old_gameres_first_id = first["sources"][1]["picks"][0]["id"]
+            old_gameres_second_id = first["sources"][1]["picks"][1]["id"]
+
+            base_fetchers = self._fetchers()
+            gl_new = [
+                *base_fetchers["gamelook"](),
+                make_raw(
+                    "gamelook",
+                    "游戏体验设计如何做复盘",
+                    "",
+                    datetime(2026, 12, 18, 9, 0, tzinfo=fa.BEIJING_TZ),
+                    "http://www.gamelook.com.cn/2026/12/800010/",
+                ),
+            ]
+            gr_new = [
+                *base_fetchers["gameres"](),
+                make_raw(
+                    "gameres",
+                    "游戏数值设计：资深数值策划的底层思考",
+                    "分享资深数值策划的底层思考与成长数值架构。",
+                    datetime(2026, 12, 18, 9, 0, tzinfo=fa.BEIJING_TZ),
+                    "https://www.gameres.com/810010.html",
+                ),
+            ]
+            new_fetchers = {"gamelook": lambda: gl_new, "gameres": lambda: gr_new}
+            later = datetime(2026, 12, 18, 10, 0, tzinfo=fa.BEIJING_TZ)
+            before = {
+                name: (data_dir / name).read_bytes()
+                for name in ("today.json", "history.json", "seen.json")
+            }
+
+            # 普通同日重跑：仍然冻结，保持旧一期。
+            self.assertEqual(fa.run(data_dir, now=later, fetchers=new_fetchers), 0)
+            for name in before:
+                self.assertEqual((data_dir / name).read_bytes(), before[name])
+
+            # 显式 force_today：按新规则重算，并允许当天已推荐文章参与竞争。
+            self.assertEqual(
+                fa.run(data_dir, now=later, fetchers=new_fetchers, force_today=True),
+                0,
+            )
+            today = self._read(data_dir, "today.json")
+            history = self._read(data_dir, "history.json")
+            seen = self._read(data_dir, "seen.json")
+
+            gl_titles = [pick["title"] for pick in today["sources"][0]["picks"]]
+            gr_titles = [pick["title"] for pick in today["sources"][1]["picks"]]
+            self.assertEqual(
+                gl_titles, ["游戏策划的系统设计方法", "游戏体验设计如何做复盘"]
+            )
+            self.assertEqual(
+                gr_titles,
+                ["游戏数值设计：资深数值策划的底层思考", "数值策划与平衡性入门"],
+            )
+
+            new_ids = {
+                pick["id"] for source in today["sources"] for pick in source["picks"]
+            }
+            # 被替换掉的旧文章不会立刻回炉：仍保留今天的冷却记录。
+            self.assertNotIn(old_gameres_second_id, new_ids)
+            self.assertEqual(seen["ids"][old_gameres_second_id], "2026-12-18")
+            self.assertTrue({old_gamelook_id, old_gameres_first_id} <= new_ids)
+            self.assertEqual(
+                set(seen["ids"]),
+                new_ids | {old_gameres_second_id},
+            )
+            self.assertEqual([item["date"] for item in history["items"]], ["2026-12-18"])
+            self.assertEqual(history["items"][0]["sources"], today["sources"])
 
     def test_any_source_failure_exits_nonzero_without_touching_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
