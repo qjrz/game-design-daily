@@ -1,6 +1,87 @@
 {
   "items": [
     {
+      "date": "2026-12-19",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-1471b06d62535913",
+              "title": "Google高管：手游45岁以上玩家占收入贡献过半，但营销预算却不足10%",
+              "url": "http://www.gamelook.com.cn/2026/12/608725/",
+              "source": "GameLook",
+              "published_at": "2026-12-16T09:33:56+08:00",
+              "summary": "如果从用户的体量来看，年轻人是游戏市场的多数，这也是很多游戏都面向年轻玩家设计的原因。然而，Google 负责 EMEA...",
+              "tags": [
+                "玩家",
+                "设计",
+                "用户"
+              ],
+              "score": 11,
+              "reason": "编辑补位（同源次选）；学习视角：玩家、设计、用户；近 3 天发布"
+            },
+            {
+              "id": "gamelook-e7d62b877557ab3c",
+              "title": "“每天一个版本狂奔”！Unity顾申华：游戏引擎与AI共同演进，Codely如何成为神器",
+              "url": "http://www.gamelook.com.cn/2026/12/608929/",
+              "source": "GameLook",
+              "published_at": "2026-12-18T10:11:11+08:00",
+              "summary": "过去一年，AI Coding正在快速改变游戏研发的工作方式。从最初让AI帮忙写几行代码，到如今尝试让Agent直接操作引擎、修改资产、运行游戏，甚至完成测试与打包，AI与游戏引擎的...",
+              "tags": [
+                "如何",
+                "演进"
+              ],
+              "score": 9,
+              "reason": "编辑补位（同源次选）；分析信号：如何、演进；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": [
+            {
+              "id": "gameres-cb73afe4946d9f58",
+              "title": "游戏体验设计 | 爆款游戏背后，藏着怎样的系统设计？",
+              "url": "https://www.gameres.com/901203673.html",
+              "source": "GameRes 游资网",
+              "published_at": "2026-11-24T00:00:00+08:00",
+              "summary": "介绍游戏系统策划的定义、与数值及文案策划的差异，阐述游戏体验对系统策划的重要性，讲解从玩家到开发者的视角转换及系统玩法设计思路。",
+              "tags": [
+                "游戏体验设计",
+                "系统设计",
+                "系统策划",
+                "文案策划",
+                "玩法设计",
+                "游戏体验"
+              ],
+              "score": 16,
+              "reason": "学习主题：游戏体验设计、系统设计、系统策划、文案策划、玩法设计、游戏体验；方法/经验：怎样、设计思路、定义、讲解；近 30 天发布"
+            },
+            {
+              "id": "gameres-5ef7388e538a079c",
+              "title": "游戏剧情设计：从零开始，8分钟掌握剧情节奏",
+              "url": "https://www.gameres.com/901203752.html",
+              "source": "GameRes 游资网",
+              "published_at": "2026-12-01T00:00:00+08:00",
+              "summary": "网易资深游戏设计师石老师讲解游戏剧情的四大特点，从情感、时间、空间维度拆解剧情节奏设计，分享文案策划日常提升技巧。",
+              "tags": [
+                "剧情设计",
+                "文案策划",
+                "游戏设计师"
+              ],
+              "score": 14,
+              "reason": "学习主题：剧情设计、文案策划、游戏设计师；方法/经验：从零开始、掌握、拆解、分享、技巧等；近 30 天发布"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-18",
       "sources": [
         {
