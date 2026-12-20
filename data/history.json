@@ -1,6 +1,66 @@
 {
   "items": [
     {
+      "date": "2026-12-20",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-d7c5586f93053ebf",
+              "title": "吴玮杰：智谱AI大模型如何玩转游戏开发，让生产力飞升？",
+              "url": "http://www.gamelook.com.cn/2026/12/608936/",
+              "source": "GameLook",
+              "published_at": "2026-12-18T10:02:46+08:00",
+              "summary": "12月17日至20日，2026年中国游戏产业年会落地上海西岸国际会展中心。其中，在17日上午的2026 Unity中国A...",
+              "tags": [
+                "如何",
+                "生产力"
+              ],
+              "score": 9,
+              "reason": "编辑补位（同源次选）；分析信号：如何、生产力；近 3 天发布"
+            },
+            {
+              "id": "gamelook-f5f5b79f8cb82f87",
+              "title": "玩家震惊！《河洛群侠传2》宣布暂停开发，制作组坦言：“品质未达预期”",
+              "url": "http://www.gamelook.com.cn/2026/12/608990/",
+              "source": "GameLook",
+              "published_at": "2026-12-18T11:00:27+08:00",
+              "summary": "昨天（12月16日），河洛工作室正式发布《关于〈河洛群侠传2〉研发状态说明》，宣布经过慎重评估，团队决定暂停《河洛群侠传...",
+              "tags": [
+                "玩家"
+              ],
+              "score": 8,
+              "reason": "编辑补位（同源次选）；学习视角：玩家；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": [
+            {
+              "id": "gameres-c70ac2236d6bbe8b",
+              "title": "别急着做续作，先把眼前的游戏做好：《杀戮尖塔》主创在CiGADC谈续作开发",
+              "url": "https://www.gameres.com/wl?m=730e9c1eb722bbf44bf66db1ddd633e3",
+              "source": "GameRes 游资网",
+              "published_at": "2026-11-26T00:00:00+08:00",
+              "summary": "2026年11月20日上海CiGADC上，《杀戮尖塔》联合创始人Casey Yano分享续作开发思路，称优先审视已有系统而非堆内容，还建议独立游戏尽早完成、接受玩家检验。",
+              "tags": [
+                "主创",
+                "独立游戏"
+              ],
+              "score": 11,
+              "reason": "学习主题：主创、独立游戏；方法/经验：CiGADC、分享、建议、思路；近 30 天发布"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-19",
       "sources": [
         {
