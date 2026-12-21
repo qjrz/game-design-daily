@@ -1,6 +1,51 @@
 {
   "items": [
     {
+      "date": "2026-12-21",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-450f6eaaafffa04d",
+              "title": "鹰角党委书记董骁:《明日方舟:终末地》如何科技赋能国风之美？",
+              "url": "http://www.gamelook.com.cn/2026/12/608896/",
+              "source": "GameLook",
+              "published_at": "2026-12-18T09:32:13+08:00",
+              "summary": "12月16日-20日，2026年度中国游戏产业年会在上海市徐汇区西岸国际会展中心举办。从17日开始，各分会坛也都开启了讲座分享环节。 在12月17日下午的“科技驱动游戏文化创新表达...",
+              "tags": [
+                "如何",
+                "分享"
+              ],
+              "score": 8,
+              "reason": "编辑补位（同源次选）；分析信号：如何、分享；近 3 天发布"
+            },
+            {
+              "id": "gamelook-ad0df9ba625673b5",
+              "title": "中国音数协副理事长兼秘书长李弘在2026年度游戏行业精选案例成果交流会上的致辞",
+              "url": "http://www.gamelook.com.cn/2026/12/609037/",
+              "source": "GameLook",
+              "published_at": "2026-12-18T08:17:00+08:00",
+              "summary": "12月17日，2026年度游戏行业精选案例成果交流会在上海市西岸国际会展中心圆满举行。本次成果交流会旨在深入贯彻游戏主管部门关于推动游戏产业健康发展的工作要求，向社会各界展示一批弘...",
+              "tags": [
+                "案例"
+              ],
+              "score": 8,
+              "reason": "编辑补位（同源次选）；分析信号：案例；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": []
+        }
+      ]
+    },
+    {
       "date": "2026-12-20",
       "sources": [
         {
