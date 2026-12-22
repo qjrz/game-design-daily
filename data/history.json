@@ -1,6 +1,66 @@
 {
   "items": [
     {
+      "date": "2026-12-22",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-2758e0c99316abcb",
+              "title": "莉莉丝创始人带队开发AI原生游戏，员工用AIDemo获立项、一年后游戏上线",
+              "url": "http://www.gamelook.com.cn/2026/12/609070/",
+              "source": "GameLook",
+              "published_at": "2026-12-21T09:59:24+08:00",
+              "summary": "12月16日-20日，2026年度中国游戏产业年会在上海市徐汇区西岸国际会展中心举办。 在12月18日下午的游戏产业年会大会上，莉莉丝联合创始人胡睿进行了名为《向新有方，何以致远:...",
+              "tags": [
+                "立项"
+              ],
+              "score": 8,
+              "reason": "学习主题：立项；近 3 天发布"
+            },
+            {
+              "id": "gamelook-c76b9515d888ab87",
+              "title": "《白银之城》首次大改：减负送30抽、承诺优化动作设计，玩家：“态度端正拥护”",
+              "url": "http://www.gamelook.com.cn/2026/12/609172/",
+              "source": "GameLook",
+              "published_at": "2026-12-22T10:00:28+08:00",
+              "summary": "2026年年末的游戏市场，堪称近年最拥挤的“收官战场”。从生活模拟到开放世界，十余款重磅产品扎堆上线，玩家的注意力被高度分流。而乐元素旗下首款大世界侦探冒险ARPG《白银之城》，依...",
+              "tags": [
+                "设计",
+                "玩家",
+                "产品"
+              ],
+              "score": 13,
+              "reason": "编辑补位（同源次选）；学习视角：设计、玩家、产品；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": [
+            {
+              "id": "gameres-da6e5757b7eafaa6",
+              "title": "游戏设计中等级系统的局限性",
+              "url": "https://www.gameres.com/wl?m=e368a563696cd2dd01f56f4817a93d9a",
+              "source": "GameRes 游资网",
+              "published_at": "2026-12-21T19:44:42+08:00",
+              "summary": "作家、游戏智慧网站创始人乔希·拜瑟认为，原本作为RPG核心成长设计、承担进度调控与平衡功能的等级系统，在现代游戏中设计偏离初衷，存在滥用情况。",
+              "tags": [
+                "游戏设计"
+              ],
+              "score": 8,
+              "reason": "学习主题：游戏设计；近 3 天发布"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-21",
       "sources": [
         {
