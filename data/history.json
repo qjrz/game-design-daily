@@ -1,6 +1,52 @@
 {
   "items": [
     {
+      "date": "2026-12-23",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-afadf304e5c92c08",
+              "title": "《太古绘卷》制作人茄子：如何用制作人思维与AI协作",
+              "url": "http://www.gamelook.com.cn/2026/12/609269/",
+              "source": "GameLook",
+              "published_at": "2026-12-23T09:56:00+08:00",
+              "summary": "12月16日-20日，2026年度中国游戏产业年会在上海市徐汇区西岸国际会展中心举办。本次游戏产业年会，AI议题的占比再次大幅提升，并且大家对于AI的讨论已经更加深入到了游戏创作的...",
+              "tags": [
+                "制作人"
+              ],
+              "score": 10,
+              "reason": "学习主题：制作人；方法/经验：如何；近 3 天发布"
+            },
+            {
+              "id": "gamelook-a0e89d0c63347233",
+              "title": "《光与夜之恋》3D脸模被玩家吐槽太丑！制作组紧急致歉、补偿200抽",
+              "url": "http://www.gamelook.com.cn/2026/12/609140/",
+              "source": "GameLook",
+              "published_at": "2026-12-22T10:26:24+08:00",
+              "summary": "对于一款已经运营四年多的乙女游戏来说，尝试新的技术和表现形式，本是一件值得期待的事。但如果新技术带来的第一印象，是让玩家觉得熟悉的角色变了模样，事情恐怕就没那么简单了。 12月18...",
+              "tags": [
+                "玩家",
+                "角色",
+                "运营"
+              ],
+              "score": 11,
+              "reason": "编辑补位（同源次选）；学习视角：玩家、角色、运营；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": []
+        }
+      ]
+    },
+    {
       "date": "2026-12-22",
       "sources": [
         {
