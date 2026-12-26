@@ -1,6 +1,50 @@
 {
   "items": [
     {
+      "date": "2026-12-26",
+      "sources": [
+        {
+          "key": "gamelook",
+          "name": "GameLook",
+          "category_url": "https://www.gamelook.com.cn/",
+          "picks": [
+            {
+              "id": "gamelook-b5e9ffdf59360d55",
+              "title": "字节下场 AI 3D模型生成！朱诗敏：Seed3D 3.0如何搞定3D美术资产生成？",
+              "url": "http://www.gamelook.com.cn/2026/12/609516/",
+              "source": "GameLook",
+              "published_at": "2026-12-25T09:55:30+08:00",
+              "summary": "近两年来AI-3D生成正在快速重塑游戏资产的工作方式。从简单的道具模型生成，到快速产出完整场景、角色形象……这一技术正在从概念走向游戏工业化生产管线。 但对于游戏开发团队来说，现实...",
+              "tags": [
+                "角色"
+              ],
+              "score": 9,
+              "reason": "编辑补位（同源次选）；学习视角：角色；分析信号：如何、重塑；近 3 天发布"
+            },
+            {
+              "id": "gamelook-e7164a5e6440a871",
+              "title": "三角洲爆红，天美J3总经理姚远：“每天花一小时逛社区，核心玩家要认真对待”",
+              "url": "http://www.gamelook.com.cn/2026/12/609505/",
+              "source": "GameLook",
+              "published_at": "2026-12-25T09:26:41+08:00",
+              "summary": "如今的游戏市场新作达到了泛滥的程度，一款游戏想要从众多竞争者中脱颖而出越来越难，尤其是FPS这种热门赛道。不过，姚远可以...",
+              "tags": [
+                "玩家"
+              ],
+              "score": 8,
+              "reason": "编辑补位（同源次选）；学习视角：玩家；近 3 天发布"
+            }
+          ]
+        },
+        {
+          "key": "gameres",
+          "name": "GameRes 游资网",
+          "category_url": "https://www.gameres.com/list/25",
+          "picks": []
+        }
+      ]
+    },
+    {
       "date": "2026-12-25",
       "sources": [
         {
